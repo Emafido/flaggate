@@ -41,6 +41,18 @@ export async function evaluateAll(serverKey: string, flag: string): Promise<bool
   }
 }
 
+// Up to 6 names are listed; longer lists become a count, naming the exceptions if there are few.
+const MAX_LISTED = 6;
+export function listOf(labels: string[]): string {
+  if (labels.length === 0) return "none";
+  if (labels.length === PERSONAS.length) return `all ${labels.length}`;
+  if (labels.length <= MAX_LISTED) return labels.join(", ");
+  const shortId = (label: string) => label.split(" ")[0]; // "#07 pro JP" -> "#07"
+  const except = PERSONAS.map((p) => p.label).filter((l) => !labels.includes(l));
+  const counted = `${labels.length} of ${PERSONAS.length}`;
+  return except.length <= MAX_LISTED ? `${counted} (all except ${except.map(shortId).join(", ")})` : counted;
+}
+
 // Labels of personas whose result differs between two evaluations, split by direction.
 export function flips(before: boolean[], after: boolean[]) {
   const on = PERSONAS.filter((_, i) => !before[i] && after[i]).map((p) => p.label);

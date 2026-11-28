@@ -6,7 +6,7 @@ import {
   findOrCreatePercentSegment, getEnvironment, getFeatureId, getFlagState, getSegmentNames, type FlagState,
 } from "./flagsmith.ts";
 import { diffFlagState } from "./diff.ts";
-import { PERSONAS, evaluateAll, flips } from "./matrix.ts";
+import { PERSONAS, evaluateAll, flips, listOf } from "./matrix.ts";
 import { audit, infraErrorLabel, loadCode } from "./audit.ts";
 import { verify, type Finding } from "./verify.ts";
 import { applyAndVerify, canaryTarget, fullTarget, sameState } from "./promote.ts";
@@ -43,8 +43,6 @@ function keyFor(name: string, kind: "ENV" | "SERVER"): string {
 const onOff = (b: boolean) => (b ? "ON" : "OFF");
 const summary = (s: FlagState) =>
   `default ${onOff(s.environment_default.enabled)}, ${s.segment_overrides.length} segment override(s)`;
-const listOf = (labels: string[]) =>
-  labels.length === 0 ? "none" : labels.length === PERSONAS.length ? `all ${labels.length}` : labels.join(", ");
 const count = (results: boolean[]) => `${results.filter(Boolean).length} of ${results.length}`;
 const row = (label: string, value: string) => console.log(`  ${(label + ":").padEnd(34)} ${value}`);
 const onLabels = (results: boolean[]) => PERSONAS.filter((_, i) => results[i]).map((p) => p.label);
@@ -131,7 +129,6 @@ async function check(flag: string) {
     for (const f of verified) {
       console.log(`  ${severityTag(f.severity)} ${f.file}:${f.line}  ${f.snippet.trim()}\n           ${f.issue}`);
     }
-    if (!verified.length) console.log("  No verified findings.");
     if (rejected.length) console.log(`  (${rejected.length} finding(s) dropped: citation could not be verified)`);
   } catch (err) {
     const label = infraErrorLabel(err);
@@ -156,7 +153,7 @@ async function check(flag: string) {
     return;
   }
   if (action === "promote_full" && (findings.length > 0 || !auditRan)) {
-    const why = auditRan ? `${findings.length} verified finding(s)` : "the gate audit did not run";
+    const why = auditRan ? `${findings.length} verified finding(s)` : "The gate audit did not run";
     const typed = await ask(`  ${why}. Type the flag name to promote fully anyway: `);
     if (typed !== flag) {
       appendAudit({ action, ...base, result: "cancelled" });
