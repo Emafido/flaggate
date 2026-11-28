@@ -1,0 +1,22 @@
+{
+  "_about": "Answer key for the seeded bugs in demo-shop. Paths are relative to --code. Any line in `lines` counts as a correct citation. Kept outside demo-shop so the LLM never sees it.",
+  "checkout_v2": [
+    {
+      "id": "ungated-refund",
+      "file": "src/routes/refund.ts",
+      "lines": [3, 9],
+      "snippet": "computeTotal(order.items, user.country)",
+      "issue": "Refund route calls the v2 pricing engine directly, with no checkout_v2 check. Runs for every user even when the flag is off.",
+      "severity": "high"
+    },
+    {
+      "id": "fail-open-fallback",
+      "file": "src/flags.ts",
+      "lines": [12, 20],
+      "snippet": "checkout_v2: true,",
+      "issue": "Fallback default for checkout_v2 is true, so if Flagsmith is unreachable every user gets v2 checkout.",
+      "severity": "high"
+    }
+  ],
+  "search_v2": []
+}

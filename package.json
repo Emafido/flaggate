@@ -1,0 +1,24 @@
+{
+  "name": "flaggate",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "flaggate": "node --env-file=.env src/cli.ts",
+    "smoke": "node --env-file=.env scripts/smoke.ts",
+    "eval:audit": "node --env-file=.env scripts/eval-audit.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@flagsmith/nodejs": "9.5.0",
+    "@google/genai": "3.6.1",
+    "undici": "7.24.4"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3"
+  }
+}
