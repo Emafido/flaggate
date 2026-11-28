@@ -17,7 +17,7 @@ are in [DEMO.md](DEMO.md).
 | 1:35–1:42 | Flagsmith dashboard: `search_v2` in Production, segment override `flaggate-canary-10` | And in the Flagsmith dashboard, there's the canary: a percentage-split segment override. |
 | 1:42–1:52 | Terminal: `npm run flaggate -- rollback <snapshot-id>`, "verified by read-back". Then `Get-Content data/audit-log.jsonl` | One command rolls it back, verified by reading Production back against the snapshot. Every decision lands in an append-only audit log. |
 | 1:52–2:06 | README "Deterministic vs LLM" table, then the "Gate audit could not run" banner | Everything that touches Production is deterministic. The LLM is used only where reading code is needed, and a human approves every change. If the audit can't run, FlagGate treats the code as unchecked and makes you confirm explicitly. |
-| 2:06–2:11 | Back to the `checkout_v2` "Blocked" line | It targets exactly the class of bug that hit GitHub, and it runs in under a minute. |
+| 2:06–2:11 | Back to the `checkout_v2` "Blocked" line | It targets exactly the class of bug that hit GitHub, and it usually runs in under a minute. |
 | 2:11–2:15 | End card: FlagGate, repo URL, "Toggle Wars · Track 02" | FlagGate. Off should mean off. |
 
 ## Recording notes
@@ -25,7 +25,7 @@ are in [DEMO.md](DEMO.md).
 - **"Verified" is said, not "byte-for-byte".** The `rollback` command checks the read-back with a
   comparison that ignores ordering, not raw bytes. The byte-for-byte proof in the dry run came from a
   separate check. To say "byte-for-byte", show that check on screen during 1:42–1:52.
-- **"Runs in under a minute"** refers to one `check`. In the dry run each check took 14 to 45 seconds,
+- **"Usually runs in under a minute"** refers to one `check`. In the dry run each check took 14 to 45 seconds,
   Gemini included. If Gemini needs retries (10s, 20s, 40s), one check can go over a minute.
 - **Timing:**
   - Take the dashboard shot (1:35) *before* the rollback, while the canary is live.

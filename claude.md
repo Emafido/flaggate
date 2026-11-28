@@ -10,7 +10,8 @@ before it reaches users, catches incomplete flag gating, and requires a human to
 
 ## The problem (why it exists)
 - On April 23 2026, GitHub shipped a new merge-queue code path that was meant to be behind a feature
-  flag, but the gating was incomplete. It silently broke 2,092 PRs across 230 repos and was found
+  flag, but the gating was incomplete. It silently broke 2,092 PRs (GitHub's own sources give 230 and
+  658 repos; we cite no repo count) and was found
   through customer support tickets, not monitoring. (Verified; cite GitHub's incident summary and
   availability post in the README.)
 - Teams flip flags assuming "off means off." Missing flag checks on secondary code paths, unsafe
@@ -55,7 +56,7 @@ before it reaches users, catches incomplete flag gating, and requires a human to
 - **Phase 2 (≤2h): deterministic Flagsmith reads** — Staging vs Production diff + test matrix.
 - **Phase 3 (≤2h): human gate + execute + snapshot + rollback + audit log.** CLI first; a minimal
   web approval screen only if time allows.
-- **Phase 4: README + 90-second demo video.**
+- **Phase 4: README + ~2-minute demo video.**
 
 ## Tech decisions (current; challenge them if a requirement says otherwise)
 - **TypeScript on Node 24** — owner's strongest stack; Flagsmith has an official Node SDK.
@@ -101,5 +102,5 @@ and clear output.
 - [ ] Public GitHub repo
 - [ ] README: problem (GitHub incident), what FlagGate does, setup steps, how Flagsmith is used,
       architecture diagram, what's deterministic vs what's LLM and why
-- [ ] Demo video (~90s): broken PR gets blocked → clean flag promoted to 10% canary → rollback
+- [ ] ~2-minute demo video: broken PR gets blocked → clean flag promoted to 10% canary → rollback
 - [ ] Submitted to Track 02 only
