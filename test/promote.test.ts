@@ -1,6 +1,6 @@
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { canaryTarget, sameState } from "../src/promote.ts";
+import { applyAndVerify, canaryTarget, sameState } from "../src/promote.ts";
 import type { FlagState } from "../src/flagsmith.ts";
 
 const off: FlagState = { environment_default: { enabled: false, value: null, variants: [] }, segment_overrides: [] };
@@ -15,6 +15,22 @@ test("canary keeps the default and puts its override first", () => {
 test("canary is idempotent: applying it twice gives the same state", () => {
   const once = canaryTarget(off, 9);
   assert.ok(sameState(canaryTarget(once, 9), once));
+});
+
+test("already applied: only reads, never PUTs (no new version in Flagsmith)", async (t) => {
+  process.env.FLAGSMITH_ORG_API_KEY ??= "test-token";
+  const live = canaryTarget(off, 9); // Flagsmith already serves the canary
+  const methods: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    methods.push(init.method ?? "GET");
+    return new Response(JSON.stringify(live), { status: 200 });
+  });
+
+  const { result } = await applyAndVerify("env-key", 1, canaryTarget(live, 9));
+
+  assert.equal(result, "already_applied");
+  assert.deepEqual(methods, ["GET"]);
+  mock.restoreAll();
 });
 
 test("sameState ignores override order but not content", () => {

@@ -1,7 +1,7 @@
 // flaggate check <flag> [--from staging] [--to production] [--code ./demo-shop]
 // flaggate rollback <snapshot-id>
 import { createInterface } from "node:readline/promises";
-import { parseArgs } from "node:util";
+import { parseArgs, styleText } from "node:util";
 import {
   findOrCreatePercentSegment, getEnvironment, getFeatureId, getFlagState, getSegmentNames, type FlagState,
 } from "./flagsmith.ts";
@@ -9,7 +9,7 @@ import { diffFlagState } from "./diff.ts";
 import { PERSONAS, evaluateAll, flips } from "./matrix.ts";
 import { audit, infraErrorLabel, loadCode } from "./audit.ts";
 import { verify, type Finding } from "./verify.ts";
-import { applyAndVerify, canaryTarget, fullTarget } from "./promote.ts";
+import { applyAndVerify, canaryTarget, fullTarget, sameState } from "./promote.ts";
 import { appendAudit, loadSnapshot, saveSnapshot } from "./store.ts";
 
 const CANARY_SEGMENT = "flaggate-canary-10";
@@ -46,6 +46,25 @@ const summary = (s: FlagState) =>
 const listOf = (labels: string[]) =>
   labels.length === 0 ? "none" : labels.length === PERSONAS.length ? `all ${labels.length}` : labels.join(", ");
 const count = (results: boolean[]) => `${results.filter(Boolean).length} of ${results.length}`;
+const row = (label: string, value: string) => console.log(`  ${(label + ":").padEnd(34)} ${value}`);
+const onLabels = (results: boolean[]) => PERSONAS.filter((_, i) => results[i]).map((p) => p.label);
+
+// styleText only colours when stdout is a terminal (and respects NO_COLOR), so piped output stays plain.
+const SEVERITY_COLOUR = { high: "red", medium: "yellow", low: "gray" } as const;
+const severityTag = (s: Finding["severity"]) => styleText(SEVERITY_COLOUR[s], `[${s.padEnd(6)}]`);
+const verifiedText = (text: string) => styleText("green", text);
+
+// One line to help the human decide. It recommends; it never decides.
+function recommendation(findings: Finding[], auditRan: boolean): string {
+  if (!auditRan) return "Gate audit did not run, so the code is unchecked. Recommendation: Block.";
+  if (!findings.length) return "No verified findings. Recommendation: canary first.";
+  const bySeverity = (["high", "medium", "low"] as const)
+    .map((s) => [s, findings.filter((f) => f.severity === s).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([s, n]) => `${n} ${s}`)
+    .join(", ");
+  return `${findings.length} verified finding${findings.length === 1 ? "" : "s"} (${bySeverity}). Recommendation: Block.`;
+}
 
 function banner(text: string) {
   const line = "!".repeat(text.length + 8);
@@ -65,7 +84,7 @@ async function rollback(snapshotId: string): Promise<boolean> {
     for (const c of diffFlagState(after, snap.state, (id) => `#${id}`)) console.log(`    still differs: ${c}`);
     return false;
   }
-  console.log(`\nRolled back ${snap.flag.name} in ${snap.environment.name} to snapshot ${snap.id}: ${result}, verified by read-back.`);
+  console.log(`\nRolled back ${snap.flag.name} in ${snap.environment.name} to snapshot ${snap.id}: ${result}, ${verifiedText("verified by read-back")}.`);
   console.log(`  (state before the rollback saved as ${pre.id})`);
   return true;
 }
@@ -97,10 +116,10 @@ async function check(flag: string) {
   const nowResults = await evaluateAll(keyFor(values.to, "SERVER"), flag);
   const fullResults = await evaluateAll(keyFor(values.from, "SERVER"), flag);
   const full = flips(nowResults, fullResults);
-  console.log(`  ON in ${target.name} now:          ${count(nowResults)} test personas`);
-  console.log(`  If fully promoted, would turn ON:  ${listOf(full.on)}`);
-  if (full.off.length) console.log(`  If fully promoted, would turn OFF: ${listOf(full.off)}`);
-  console.log(`  10% canary: not predicted here. Shown against real ${target.name} after a canary write.`);
+  row(`ON in ${target.name} now`, `${count(nowResults)} test personas`);
+  row("If fully promoted, would turn ON", listOf(full.on));
+  if (full.off.length) row("If fully promoted, would turn OFF", listOf(full.off));
+  row("10% canary", `not predicted here. Shown against real ${target.name} after a canary write.`);
 
   console.log(`\n3. Gate audit (${values.code})`);
   let findings: Finding[] = [];
@@ -109,7 +128,9 @@ async function check(flag: string) {
     const files = loadCode(values.code);
     const { verified, rejected } = verify(await audit(flag, files), files);
     findings = verified;
-    for (const f of verified) console.log(`  [${f.severity}] ${f.file}:${f.line}  ${f.snippet.trim()}\n         ${f.issue}`);
+    for (const f of verified) {
+      console.log(`  ${severityTag(f.severity)} ${f.file}:${f.line}  ${f.snippet.trim()}\n           ${f.issue}`);
+    }
     if (!verified.length) console.log("  No verified findings.");
     if (rejected.length) console.log(`  (${rejected.length} finding(s) dropped: citation could not be verified)`);
   } catch (err) {
@@ -119,6 +140,7 @@ async function check(flag: string) {
     banner(`Gate audit could not run (${label}). Treat the code as unchecked.`);
   }
 
+  console.log(`\n  ${recommendation(findings, auditRan)}`);
   console.log(`\n4. Decision for ${target.name}`);
   console.log("  [1] Promote fully\n  [2] Promote to 10% canary\n  [3] Block");
   const choice = await ask("  > ");
@@ -148,14 +170,29 @@ async function check(flag: string) {
     ? await findOrCreatePercentSegment(target.project, CANARY_SEGMENT, CANARY_PERCENT)
     : null;
 
-  // Snapshot from a fresh read, right before the write.
   const fresh = await getFlagState(target.api_key, featureId);
+  const desired = segmentId === null ? fullTarget(proposed) : canaryTarget(fresh, segmentId);
+
+  // Already serving the target: write nothing and take no snapshot. A snapshot here would hold the
+  // already-changed state, so "rolling back" to it would silently undo nothing.
+  if (sameState(fresh, desired)) {
+    appendAudit({ action, ...base, result: "already_applied" });
+    console.log(`\n  Nothing written: ${target.name} already serves this.`);
+    if (action === "promote_canary") {
+      console.log(`\n  Test matrix against real ${target.name} (current):`);
+      const currentResults = await evaluateAll(keyFor(values.to, "SERVER"), flag);
+      row("  ON now", `${count(currentResults)} test personas`);
+      row("  Get new behaviour", listOf(onLabels(currentResults)));
+    }
+    return;
+  }
+
+  // Snapshot from the fresh read, right before the write.
   const snap = saveSnapshot({
     environment: { name: target.name, id: target.id, apiKey: target.api_key },
     flag: { name: flag, id: featureId },
     state: fresh,
   });
-  const desired = segmentId === null ? fullTarget(proposed) : canaryTarget(fresh, segmentId);
 
   let outcome;
   try {
@@ -179,15 +216,15 @@ async function check(flag: string) {
     else console.log(`  Not rolled back. To roll back later: flaggate rollback ${snap.id}`);
     return;
   }
-  console.log(`\n  ${action}: ${result}, verified by read-back. Snapshot: ${snap.id}`);
+  console.log(`\n  ${action}: ${result}, ${verifiedText("verified by read-back")}. Snapshot: ${snap.id}`);
 
   if (action === "promote_canary") {
     console.log(`\n  Test matrix against real ${target.name}, after the canary write:`);
     const afterResults = await evaluateAll(keyFor(values.to, "SERVER"), flag);
     const canary = flips(nowResults, afterResults);
-    console.log(`    ON now:                  ${count(afterResults)} test personas`);
-    console.log(`    Now get new behaviour:   ${listOf(canary.on)}`);
-    if (canary.off.length) console.log(`    Now get OLD behaviour:   ${listOf(canary.off)}`);
+    row("  ON now", `${count(afterResults)} test personas`);
+    row("  Now get new behaviour", listOf(canary.on));
+    if (canary.off.length) row("  Now get OLD behaviour", listOf(canary.off));
   }
   console.log(`\n  Roll back with: npm run flaggate -- rollback ${snap.id}`);
 }
