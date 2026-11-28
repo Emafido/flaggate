@@ -74,7 +74,7 @@ FlagGate check: checkout_v2  (Staging -> Production)
 
 ```mermaid
 flowchart LR
-  A["flaggate check &lt;flag&gt;"] --> B["1. Live state<br/>Management API"]
+  A["flaggate check FLAG"] --> B["1. Live state<br/>Management API"]
   B --> C["2. Test matrix<br/>SDK local evaluation"]
   C --> D["3. Gate audit<br/>one Gemini call"]
   D --> E["Citation verifier<br/>deterministic"]
@@ -82,7 +82,7 @@ flowchart LR
   F -- Block --> L[("audit log")]
   F -- "Canary / Full" --> G["Snapshot"] --> H["Write"] --> I["Read back + compare"] --> L
   I -- canary --> J["Matrix vs real Production"]
-  K["flaggate rollback &lt;snapshot&gt;"] --> H
+  K["flaggate rollback SNAPSHOT_ID"] --> H
 ```
 
 ## Quickstart
