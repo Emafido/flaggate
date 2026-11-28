@@ -1,7 +1,12 @@
-# FlagGate demo (~90 seconds)
+# FlagGate demo (~2 minutes)
 
 Run from the repo root in PowerShell. Needs `npm install` and a filled-in `.env` (see `.env.example`).
 Before recording, Production should have both flags OFF with no segment overrides (step 0 shows this).
+
+**For recording:** `npm run demo` plays steps 0 to 4 below automatically, typing each command and
+answer on screen. It pauses once, at the canary, for the Flagsmith dashboard shot (press Enter to go
+on), and stops with the rollback command if anything fails. `npm run voiceover` writes one WAV per
+script line to `video/voiceover/`, with timings in `video/voiceover/TIMESTAMPS.md`.
 
 ## 0. Starting state (optional, off camera)
 

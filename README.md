@@ -119,6 +119,7 @@ Copy-Item .env.example .env   # macOS/Linux: cp .env.example .env
 npm run flaggate -- check checkout_v2                 # full check, ends at the decision
 npm run flaggate -- check search_v2 --from staging --to production --code ./demo-shop
 npm run flaggate -- rollback <snapshot-id>            # restore a snapshot (printed after every write)
+npm run demo         # plays the whole demo flow on screen, for recording (see DEMO.md)
 npm run smoke        # SDK local evaluation works; keys aren't swapped
 npm run eval:audit   # the gate-audit kill check (4 Gemini calls)
 npm test             # unit tests
