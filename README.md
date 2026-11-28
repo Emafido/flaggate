@@ -19,8 +19,7 @@ commits. From GitHub's incident summary:
 
 > "[It] was not detected by existing automated monitoring and was identified through customer reports."
 
-**2,092 pull requests** were affected. The incident summary says across 230 repositories. GitHub's
-blog update, revised on April 28, says 658.
+**2,092 pull requests** were affected.
 
 - [Incident summary: GitHub Community discussion #193645](https://github.com/orgs/community/discussions/193645)
 - [GitHub blog: "An update on GitHub availability"](https://github.blog/news-insights/company-news/an-update-on-github-availability/)
