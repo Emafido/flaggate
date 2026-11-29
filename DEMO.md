@@ -5,10 +5,7 @@ Before recording, Production should have both flags OFF with no segment override
 
 **For recording:** `npm run demo` plays steps 0 to 4 below automatically, typing each command and
 answer on screen. It pauses once, at the canary, for the Flagsmith dashboard shot (press Enter to go
-on), and stops with the rollback command if anything fails. `npm run voiceover` writes one WAV per
-script line to `video/voiceover/`, with timings in `video/voiceover/TIMESTAMPS.md`.
-`npm run demo:narrated` (run `npm run voiceover` first) adds a title card and a closing card, and at
-each section prints a one-line caption and plays the matching WAV out loud before going on.
+on), and stops with the rollback command if anything fails.
 
 ## 0. Starting state (optional, off camera)
 

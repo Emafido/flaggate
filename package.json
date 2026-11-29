@@ -8,8 +8,6 @@
   "scripts": {
     "flaggate": "node --env-file=.env src/cli.ts",
     "demo": "node --env-file=.env scripts/demo.ts",
-    "demo:narrated": "node --env-file=.env scripts/demo.ts --narrated",
-    "voiceover": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/voiceover.ps1",
     "smoke": "node --env-file=.env scripts/smoke.ts",
     "eval:audit": "node --env-file=.env scripts/eval-audit.ts",
     "typecheck": "tsc --noEmit",
